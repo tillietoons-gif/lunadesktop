@@ -1,17 +1,3 @@
-# Luna Desktop CI
-#
-# Add this file to the repo at .github/workflows/ci.yml
-#
-# What it does:
-# - test-linux: format check, clippy, full test suite on Linux
-#   (installs ffmpeg + Xvfb + the X11 libs the Linux build needs)
-# - build-windows: cross-compiles the Windows .exe files with MinGW
-#   (same approach as the 1.1.0 Windows build: x86_64-pc-windows-gnu)
-# - release: on a tag like v1.2.0, builds the Linux + Windows zips
-#   and uploads them to the GitHub release automatically.
-# No macOS job yet: the macOS relay is not built, and there is no
-# Mac test machine. Add one when that changes.
-
 name: CI
 
 on:
@@ -35,7 +21,7 @@ jobs:
       - name: Format check
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
         run: cargo test --workspace
 
@@ -90,7 +76,7 @@ jobs:
           cargo build --release --profile release-ffi --target x86_64-pc-windows-gnu -p luna-desktop-ffi
       - name: Fetch FFmpeg for Windows
         run: |
-          curl -sL -o ffmpeg-essentials.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          curl -sL --retry 5 -o ffmpeg-essentials.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
           unzip -j ffmpeg-essentials.zip '*/bin/ffmpeg.exe' '*/bin/ffprobe.exe' -d ffmpeg-win
       - name: Package Linux zip
         run: |
@@ -101,7 +87,7 @@ jobs:
       - name: Package Windows zip
         run: |
           mkdir -p pkg/luna-desktop-${{ github.ref_name }}-windows-x86_64
-          cp target/x86_64-pc-windows-gnu/release/luna-desktop.exe target/x86_64-pc-windows-gnu/release/luna-desktop-daemon.exe target/x86_64-pc-windows-gnu/release-ffi/luna_desktop_ffi.dll ffmpeg-win/ffmpeg.exe ffmpeg-win/ffprobe.exe pkg/luna-desktop-${{ github.ref_name }}-windows-x86_64/
+          cp target/x86_64-pc-windows-gnu/release/luna-desktop.exe target/x86_64-pc-windows-gnu/release/luna-desktop-daemon.exe target/x86_64-pc-windows-gnu/release-ffi/luna_desktop_ffi.dll ffmpeg-win/ffmpeg.exe ffmpeg-win/ffprobe.exe README.md pkg/luna-desktop-${{ github.ref_name }}-windows-x86_64/
           (cd pkg/luna-desktop-${{ github.ref_name }}-windows-x86_64 && sha256sum * > checksums.txt)
           (cd pkg && zip -qr ../luna-desktop-${{ github.ref_name }}-windows-x86_64.zip luna-desktop-${{ github.ref_name }}-windows-x86_64)
       - name: Upload to GitHub release
