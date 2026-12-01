@@ -31,7 +31,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg xvfb libxtst6 libx11-6
+          sudo apt-get install -y ffmpeg xvfb libxtst6 libx11-6 libx11-dev libxtst-dev
       - name: Format check
         run: cargo fmt --all -- --check
       - name: Clippy
@@ -79,7 +79,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-mingw-w64-x86-64 ffmpeg zip
+          sudo apt-get install -y gcc-mingw-w64-x86-64 ffmpeg zip libx11-dev libxtst-dev
       - name: Build Linux binaries
         run: |
           cargo build --release
