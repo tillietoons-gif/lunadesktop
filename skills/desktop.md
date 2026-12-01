@@ -184,8 +184,7 @@ command argument that will be logged.
   enforced on every request, the active indicator is
   `<state root>/remote/active.json` (and `status` reports
   `remote_active`), and `luna-desktop remote stop` ends the session
-  from the host. Luna Relay (1.1) adds a live screen stream
-  over the same WSS host — see `docs/RELAY.md`.
+  from the host. No live screen relay in this phase.
 - Sandbox (basic tier): `sandbox install` reports honest
   per-provider capabilities; `sandbox create [--provider
   linux-namespace|windows-sandbox|macos-vm|mock]` registers one;

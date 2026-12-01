@@ -81,9 +81,7 @@ fn serve(root: &std::path::Path, raw: &[String]) -> i32 {
 /// Dispatch one remote request: delegate to the local daemon when
 /// it is running, else run it statelessly through the same
 /// `core::dispatch` choke point (host policy enforced either way).
-/// Shared with `relay_cli`: a relay session answers the same JSON
-/// commands over the same connection as `remote serve`.
-pub(crate) fn remote_dispatch(root: &std::path::Path, request: &Value) -> Envelope {
+fn remote_dispatch(root: &std::path::Path, request: &Value) -> Envelope {
     let command = request
         .get("command")
         .and_then(|v| v.as_str())

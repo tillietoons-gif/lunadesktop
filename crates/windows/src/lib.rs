@@ -1,4 +1,4 @@
-//! Windows adapter (Phase 2, E2 parity; R4 relay capture).
+//! Windows adapter (Phase 2, E2 parity).
 //!
 //! UI Automation for observation, SendInput for input, and
 //! GraphicsCapture with a D3D11 + GDI fallback for capture. Refs
@@ -8,22 +8,15 @@
 //! saved ref through its token, then dispatches through the UIA
 //! backend.
 //!
-//! R4: screen capture for Luna Relay is implemented in
-//! `capture.rs` — WinRT GraphicsCapture (primary monitor or one
-//! HWND) with a Direct3D11 frame pool, frames read back to CPU
-//! BGRA and encoded by ffmpeg + libx264, with DXGI duplication
-//! (`ddagrab`) and GDI (`gdigrab`) ffmpeg fallbacks. No Windows
-//! live rig exists in this environment, so this crate compiles
-//! on Linux behind `cfg` gates and the capture / UIA dispatch
-//! paths fail closed here ("not available on this host").
-//! Windows behaviour is NOT faked and NOT verified live here;
-//! the token store, the capture argument builders, and the
-//! backend selection are unit-tested on Linux.
+//! No Windows live rig exists in this environment, so this crate
+//! compiles on Linux behind `cfg` gates and the UIA dispatch path
+//! fails closed here ("not available on this host"). Windows
+//! behaviour is NOT faked and NOT verified live here; the token
+//! store itself is unit-tested on Linux.
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 #![allow(clippy::result_large_err)]
 
-pub mod capture;
 pub mod tokens;
 
 use std::sync::Mutex;
@@ -57,9 +50,7 @@ impl WindowsAdapter {
             "detail": "Windows adapter is a fail-closed scaffold in this build; no Windows live rig exists in this environment.",
             "observation": "ui-automation",
             "input": "send-input",
-            "capture": "graphics-capture (winrt d3d11, primary) / dxgi-duplication (ffmpeg ddagrab) / gdi (ffmpeg gdigrab)",
-            "relay_capture": "implemented — untested-live (R4: WinRT GraphicsCapture + D3D11 frame pool, ffmpeg libx264 fMP4; compiles for x86_64-pc-windows-gnu, never run on a real Windows desktop here)",
-            "relay_serving": "same WSS host, pairing, links, policy choke point and audit log as Linux (R4); the cross-machine live test with Tillie's Windows device is NOT DONE",
+            "capture": "graphics-capture (d3d11) with gdi fallback",
             "action_ops_coverage": "7/7",
             "retained_tokens": true,
             "permission_guide": permission_guide(),

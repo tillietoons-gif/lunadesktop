@@ -212,23 +212,9 @@ pub fn read_script(root: &Path, name: &str) -> Result<Value, LunaError> {
 ///
 /// Recording must never break the action it observes, so every
 /// failure here is swallowed by the caller.
-///
-/// R5: each step carries `recorded_at_ms` (epoch ms, the same
-/// clock the relay recording's event timeline uses), so a replay
-/// can line a step up with the video moment it happened at. The
-/// task loop ignores unknown step fields, so old scripts without
-/// it still replay.
 pub fn record_step(root: &Path, step: Value) {
     if !is_recording(root) || replay_guard_active(root) {
         return;
-    }
-    let mut step = step;
-    if let Some(obj) = step.as_object_mut() {
-        let now_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0);
-        obj.insert("recorded_at_ms".to_string(), json!(now_ms));
     }
     let active = active_path(root);
     let text = match std::fs::read_to_string(&active) {

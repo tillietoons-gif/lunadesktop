@@ -419,43 +419,6 @@ fn doctor_reports_headless_vm_honestly() {
     let _ = std::fs::remove_dir_all(&home);
 }
 
-/// Relay checks (R0, failing checks first): doctor must report the
-/// four relay checks, honestly — encoder ok (ffmpeg + libx264 are
-/// really installed), capture/viewer/test-desktop failing in this
-/// headless test env (no DISPLAY, no relay session, temp state
-/// root with no test-desktop pid file).
-#[test]
-fn doctor_reports_relay_checks_honestly() {
-    let home = luna_home("doctor-relay");
-    let _ = std::fs::remove_dir_all(&home);
-    let (doctor, code) = run(&home, &["doctor"], false);
-    assert_eq!(code, 0, "doctor failed: {doctor}");
-    let checks = doctor
-        .get("data")
-        .and_then(|d| d.get("checks"))
-        .and_then(|v| v.as_array())
-        .cloned()
-        .unwrap_or_default();
-    assert!(
-        checks.len() >= 13,
-        "doctor must run at least 13 checks: {doctor}"
-    );
-    let status_of = |id: &str| {
-        checks
-            .iter()
-            .find(|c| c.get("id").and_then(|v| v.as_str()) == Some(id))
-            .and_then(|c| c.get("status"))
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string()
-    };
-    assert_eq!(status_of("relay_capture"), "fail");
-    assert_eq!(status_of("relay_encoder"), "ok");
-    assert_eq!(status_of("relay_viewer"), "fail");
-    assert_eq!(status_of("relay_test_desktop"), "fail");
-    let _ = std::fs::remove_dir_all(&home);
-}
-
 /// Migration guide accuracy: the guide's headline counts must
 /// match the code — 61 commands, 75 MCP tools.
 #[test]

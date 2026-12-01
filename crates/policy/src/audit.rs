@@ -24,9 +24,6 @@ pub enum AuditKind {
     Verify,
     /// An approval event (requested / granted / consumed).
     Approval,
-    /// A Luna Relay event (session start/end, watcher join/leave,
-    /// pause, resume, stop, link issue/renew/expiry).
-    Relay,
 }
 
 impl AuditKind {
@@ -38,7 +35,6 @@ impl AuditKind {
             Self::Action => "action",
             Self::Verify => "verify",
             Self::Approval => "approval",
-            Self::Relay => "relay",
         }
     }
 }

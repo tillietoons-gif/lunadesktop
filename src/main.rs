@@ -14,7 +14,6 @@ mod lease_cli;
 mod mcp;
 mod mcp_v2;
 mod phase6_cli;
-mod relay_cli;
 mod remote_cli;
 
 use std::io::{IsTerminal, Write};
@@ -174,16 +173,6 @@ fn real_main(argv: &[String]) -> i32 {
                 .clone()
                 .or_else(|| std::env::var("LUNA_DESKTOP_AGENT_ID").ok()),
             globals.headed,
-        );
-    }
-    if command == "relay" {
-        return relay_cli::command(
-            &root,
-            &raw,
-            policy,
-            session_id.clone(),
-            mock,
-            globals.dry_run,
         );
     }
     if command == "lease" {
@@ -506,7 +495,7 @@ fn record_trace(root: &std::path::Path, session_id: Option<&str>, command: &str,
     let _ = writer.append(&event);
 }
 
-const HELP: &str = "luna-desktop 1.1.0 — computer use for AI agents\n\
+const HELP: &str = "luna-desktop 1.0.0 — computer use for AI agents\n\
 \n\
 Usage: luna-desktop [global flags] <command> [args]\n\
 \n\
@@ -530,7 +519,6 @@ Commands (61): snapshot find get is screenshot list-surfaces\n\
   record start|stop|list|show   replay <script> [--dry-run]   doctor\n\
   skills generate --app <App> [--version <v>]\n\
   remote serve|connect|stop|status   lease acquire|release|list|show\n\
-  relay start|stop|status|link|pause|resume   (Luna Relay R2: watch-only live screen over WSS, pairing + expiring links, pause/stop)\n  relay grant|revoke|grants|takeover        (Luna Relay R3: timed host control grants, hand-back, host take-over)\n\
   mcp --v2 (in-process MCP v2: streaming, timeouts, sessions, secrets)\n\
 \n\
 Every command prints one JSON envelope. Exit 0 success, 1 structured\n\

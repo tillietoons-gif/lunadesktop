@@ -11,4 +11,3 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 luna-desktop-core = { workspace = true }
 luna-desktop-policy = { workspace = true }
-luna-desktop-relay = { workspace = true }

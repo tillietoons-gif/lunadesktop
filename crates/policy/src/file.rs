@@ -56,30 +56,6 @@ fn default_scope() -> String {
     "always".to_string()
 }
 
-/// Relay settings (R2): watch-link expiry. The `[relay]` table is
-/// optional; a missing table or value means the 1-hour default.
-/// R3 adds `control_grant_secs`: how long a host control grant
-/// lasts (default 300 s = 5 minutes); a grant is separate from the
-/// watch link and never extends itself.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(default)]
-pub struct RelaySettings {
-    /// Watch-link lifetime in seconds (default 3600 = 1 hour, per
-    /// docs/RELAY_DECISIONS.md decision (b)).
-    pub link_expiry_secs: u64,
-    /// Viewer-control grant lifetime in seconds (default 300).
-    pub control_grant_secs: u64,
-}
-
-impl Default for RelaySettings {
-    fn default() -> Self {
-        Self {
-            link_expiry_secs: 3600,
-            control_grant_secs: 300,
-        }
-    }
-}
-
 /// The parsed policy file.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default)]
@@ -90,8 +66,6 @@ pub struct PolicyFile {
     pub read_only: bool,
     /// Redaction mode: `off`, `standard`, or `strict`.
     pub redaction: String,
-    /// Relay settings (watch-link expiry).
-    pub relay: RelaySettings,
     /// Allowlist (non-empty lists restrict).
     pub allow: ListSet,
     /// Denylist (wins over the allowlist).
@@ -106,7 +80,6 @@ impl Default for PolicyFile {
             version: POLICY_VERSION,
             read_only: false,
             redaction: DEFAULT_REDACTION.to_string(),
-            relay: RelaySettings::default(),
             allow: ListSet::default(),
             deny: ListSet::default(),
             approve: Vec::new(),
@@ -139,18 +112,6 @@ read_only = false
 # error details. Strict also hides the names of sensitive fields.
 # off keeps full values locally (explicit, local use only).
 redaction = "standard"
-
-# Relay watch links (R2): how long a watch link lives, in seconds.
-# Default 3600 (1 hour). A link is renewable while its session is
-# live and dead afterwards; an expired link is refused, never
-# silently extended.
-# R3: control_grant_secs is how long a host control grant lasts
-# (default 300 = 5 minutes). A control grant is separate from the
-# watch link: a watch link never carries control, and a grant never
-# extends itself — the host grants again, or control ends.
-[relay]
-link_expiry_secs = 3600
-control_grant_secs = 300
 
 # Allowlist: when a list is non-empty, only listed apps / commands /
 # windows are allowed. Empty means "allow all".

@@ -118,13 +118,6 @@ impl Runner<'_> {
 
     /// Run one step.
     fn run_step(&mut self, index: usize, step: &TaskStep) -> StepReport {
-        // R2 pause gate: a paused Luna freezes mid-task. Wait here,
-        // before the step starts, instead of failing it or racing
-        // ahead — a resume continues the same task where it stopped.
-        // The core dispatch choke point also refuses new action
-        // commands while paused, so a step cannot slip past this
-        // wait through another path.
-        luna_desktop_core::pause::wait_while_paused(&self.root);
         let started = Instant::now();
         let mut report = StepReport {
             index,
@@ -215,16 +208,6 @@ impl Runner<'_> {
             }
         }
         report.latency_ms = started.elapsed().as_millis() as u64;
-        // R2 frame-to-snapshot sync: after a snapshot (or an action
-        // against the latest snapshot) refresh the relay sync file,
-        // so the viewer highlights the element Luna is working from.
-        // Failures here never fail the step.
-        if report.ok
-            && matches!(step.kind.as_str(), "snapshot" | "action")
-            && let Some(snapshot_id) = &self.last_snapshot_id
-        {
-            let _ = luna_desktop_relay::write_sync_for_snapshot(&self.root, snapshot_id);
-        }
         report
     }
 
@@ -519,87 +502,5 @@ impl Runner<'_> {
                 )),
             );
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use luna_desktop_core::mock::MockAdapter;
-    use luna_desktop_core::policy::InteractionPolicy;
-
-    fn tmp_root(tag: &str) -> PathBuf {
-        let root =
-            std::env::temp_dir().join(format!("luna-task-pause-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let _ = std::fs::create_dir_all(&root);
-        root
-    }
-
-    fn sample_task() -> TaskFile {
-        serde_json::from_value(serde_json::json!({
-            "name": "pause-test",
-            "steps": [
-                {"kind": "snapshot", "app": "FixtureApp"},
-                {"kind": "action", "command": "click", "ref": "@last:e1"},
-                {"kind": "verify", "ref": "@last:e1", "expect": {"activated": true}}
-            ]
-        }))
-        .expect("sample task")
-    }
-
-    #[test]
-    fn task_loop_halts_while_paused_and_resumes() {
-        let root = tmp_root("halts");
-        let adapter = MockAdapter::new_with_root(&root);
-        let engine = std::sync::Arc::new(luna_desktop_policy::PolicyEngine::load(&root));
-        let options = TaskRunOptions::new(
-            InteractionPolicy::headless(),
-            None,
-            true,
-            true,
-            engine,
-            false,
-        );
-        let file = sample_task();
-        // Pause before starting: no step may run while paused.
-        luna_desktop_core::pause::set_paused(&root, true, "viewer:test");
-        let probe = root.clone();
-        let (tx, rx) = std::sync::mpsc::channel::<TaskReport>();
-        let handle = std::thread::spawn(move || {
-            let report = run_task(&adapter, &probe, &file, options);
-            let _ = tx.send(report);
-        });
-        // The task must not finish while paused (it blocks before
-        // step 0). 1 s is far longer than the unpaused run takes.
-        std::thread::sleep(Duration::from_millis(1000));
-        assert!(
-            rx.try_recv().is_err(),
-            "a paused task must not complete any step while paused"
-        );
-        // The mock tree must be untouched: Submit not activated.
-        let tree = std::fs::read_to_string(root.join("mock-tree.json")).unwrap_or_default();
-        assert!(
-            !tree.contains("\"activated\": true"),
-            "no action may have run while paused"
-        );
-        // Resume: the same task now runs to completion.
-        luna_desktop_core::pause::set_paused(&root, false, "");
-        let report = rx
-            .recv_timeout(Duration::from_secs(10))
-            .expect("task must finish after resume");
-        handle.join().expect("task thread");
-        assert!(report.ok, "task must complete after resume: {report:?}");
-        assert_eq!(report.steps.len(), 3);
-        assert!(report.steps.iter().all(|s| s.ok));
-        // The relay sync file was written from the snapshot step:
-        // the viewer can highlight what the task worked on.
-        let sync = luna_desktop_relay::current_sync(&root);
-        assert!(
-            sync.snapshot_id.is_some(),
-            "the task must publish frame-to-snapshot sync"
-        );
-        assert_eq!(sync.name, "Submit");
-        let _ = std::fs::remove_dir_all(&root);
     }
 }

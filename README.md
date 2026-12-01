@@ -25,38 +25,27 @@ written from scratch.
 
 ## Status
 
-**1.1-ready (2026-12-01)** — Luna Desktop 1.1.0: everything
-in 1.0, plus Luna Relay — live screen watching over the same
-encrypted WebSocket remote (H.264 fMP4, viewer page Luna
-serves itself), watch-only by default with separate timed
-control grants, host pause/stop, and recording/replay of
-picture + actions in sync. 61 commands, 75 MCP tools (v1 +
-in-process v2), FFI ABI 1, policy engine with approvals and
-redaction, daemon with held input and task loop, vision
-fallback, encrypted WebSocket remote, Linux namespace
-sandbox, multi-agent leases, recorder / replay, per-app
-skills generation, and `doctor`. See `DECISIONS.md`,
-`docs/SPEC.md`, `docs/USAGE.md`, `docs/RELAY.md`,
+**1.0-ready (2026-11-29)** — Luna Desktop 1.0.0: 61 commands,
+75 MCP tools (v1 + in-process v2), FFI ABI 1, policy engine
+with approvals and redaction, daemon with held input and
+task loop, vision fallback, encrypted WebSocket remote,
+Linux namespace sandbox, multi-agent leases, recorder /
+replay, per-app skills generation, and `doctor`. See
+`DECISIONS.md`, `docs/SPEC.md`, `docs/USAGE.md`,
 `docs/MIGRATION.md`, `docs/ROADMAP.md`, `docs/RELEASE.md`,
 `docs/PARITY.md`, and `BUILD_LOG.md`.
 
 Honest caveats: this release was built and verified on a
-headless Linux VM against a mock adapter and the real Xvfb
-test desktop — there are no live macOS / Windows runs, no
-real OCR run, no real-browser viewer test, and no remote
-Windows desktop driven. The relay was live-tested on the
-test desktop with a real WSS client and decoded frames, and
-a `--public` session's certificate was verified to carry the
-LAN IPv4 as a SAN, but the cross-machine test (Luna here
-driving Tillie's Windows desktop while she watches) is NOT
-DONE. The release is local and NOT published: no npm
-publish, no GitHub release, no signed installers yet.
-`doctor` reports the headless VM honestly (accessibility
-denied, no D-Bus bus). See `docs/RELEASE.md` for exactly
-what was and was
+headless Linux VM against a mock adapter — there are no
+live macOS / Windows / AT-SPI runs, no real OCR run, no
+live screen relay, and no remote Windows desktop driven.
+The release is local and NOT published: no npm publish, no
+GitHub release, no signed installers yet. `doctor` reports
+the headless VM honestly (accessibility denied, no D-Bus
+bus). See `docs/RELEASE.md` for exactly what was and was
 not verified.
 
-## Quick start (Linux, 1.1)
+## Quick start (Linux, 1.0)
 
 ```sh
 cargo build --release -p luna-desktop

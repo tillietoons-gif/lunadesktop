@@ -120,38 +120,6 @@ pub fn dispatch(ctx: &Context<'_>, command: &str, raw: &[String]) -> (Envelope, 
         agent_id: ctx.agent_id.clone(),
     };
     let req = crate::policy::build_request(&eff, command, &args);
-    // R2 pause gate: while Luna is paused (relay viewer or host),
-    // new action commands are refused at this choke point — the
-    // same point policy already enforces. Observations keep working
-    // so the viewer can still see the desktop. The daemon task loop
-    // waits instead of failing (pause::wait_while_paused), so a
-    // paused task resumes where it stopped.
-    // R3: the viewer holding control is exempt — it paused Luna by
-    // taking control, and its own actions must run while Luna
-    // waits. Every other agent, including Luna, is still refused.
-    let holder_exempt = eff.agent_id.as_deref().is_some_and(|agent| {
-        crate::pause::control_holder_agent(&eff.root).as_deref() == Some(agent)
-    });
-    if crate::pause::command_halts_when_paused(command)
-        && crate::pause::is_paused(&eff.root)
-        && !holder_exempt
-    {
-        let state = crate::pause::read_pause(&eff.root);
-        let err = LunaError::closed(
-            ErrorCode::ActionFailed,
-            format!(
-                "Luna is paused{}; resume from the relay viewer or with `luna-desktop relay resume` before acting",
-                if state.by.is_empty() {
-                    String::new()
-                } else {
-                    format!(" (paused by {})", state.by)
-                }
-            ),
-        );
-        let envelope = Envelope::err(command, &err);
-        crate::policy::audit_outcome(&eff, &req, &envelope);
-        return (envelope, 1);
-    }
     let (envelope, code) = match crate::policy::authorize(&eff, &req) {
         Ok(()) => {
             // Input-lease check (N8): a ref action against a window

@@ -266,16 +266,3 @@ luna-desktop batch --file batch.json
 `ld_init(1)` succeeds; any other major fails. Build with
 `cargo build --profile release-ffi -p luna-desktop-ffi`
 (`panic = "unwind"`). See `skills/ffi.md`.
-
-## Luna Relay (1.1)
-
-Live screen watching over the same encrypted WebSocket
-remote, watch-only by default. `relay start` streams H.264
-fMP4 and serves a viewer page; watchers pair once and get a
-1-hour watch link; control is a separate timed host grant
-(`relay grant`), never bundled with a watch link. Host
-pause/stop: `relay pause` / `relay resume` / `relay stop`.
-Recording (off by default): `relay start --record <name>`;
-replay picture + actions in sync: `relay replay <name>`.
-Full guide: `docs/RELAY.md`. Migration 1.0 → 1.1:
-`docs/MIGRATION.md`.

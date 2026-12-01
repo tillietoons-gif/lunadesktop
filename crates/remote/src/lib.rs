@@ -13,11 +13,8 @@
 //!
 //! Transport honesty: this is real TLS (rustls) over a real
 //! WebSocket (tungstenite). A plain-TCP client cannot complete a
-//! handshake against the host. Live screen relay (R1, watch-only)
-//! rides the same connection: `serve_with_relay` adds a
-//! `relay.watch` stream of binary fragmented-MP4 frames plus the
-//! viewer page on the same loopback port. There is no control
-//! channel in R1.
+//! handshake against the host. Live screen relay is NOT part of
+//! this phase (Phase 6 / 1.x).
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 #![allow(clippy::result_large_err)]
@@ -26,12 +23,9 @@ pub mod cert;
 pub mod client;
 pub mod server;
 
-pub use cert::{cert_paths, ensure_cert, ensure_cert_with_sans};
+pub use cert::{cert_paths, ensure_cert};
 pub use client::{RemoteClient, connect_once};
-pub use server::{
-    Handler, RelayControl, RelayEvent, RelayFactory, RelaySource, active_path, lan_ipv4, serve,
-    serve_with_relay,
-};
+pub use server::{active_path, serve};
 
 /// Directory holding remote state (cert, active indicator, log).
 pub fn remote_dir(root: &std::path::Path) -> std::path::PathBuf {

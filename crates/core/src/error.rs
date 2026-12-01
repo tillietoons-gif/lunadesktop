@@ -11,7 +11,7 @@ use serde_json::Value;
 /// the original's 2.6 / 2.7.
 pub const ENVELOPE_VERSION: &str = "1.0";
 /// Crate version (Phase 1 parity MVP).
-pub const LUNA_VERSION: &str = "1.1.0";
+pub const LUNA_VERSION: &str = "1.0.0";
 /// FFI ABI major version.
 pub const ABI_MAJOR: u32 = 1;
 

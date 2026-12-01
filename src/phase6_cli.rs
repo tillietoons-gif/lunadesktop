@@ -159,7 +159,9 @@ pub fn replay_command(
         return 2;
     }
     // Guard: the task loop's own dispatches must not be recorded.
-    let outcome = replay_script_report(root, &path, policy, session_id, mock, dry_run);
+    let _ = luna_desktop_core::record::create_replay_guard(root);
+    let outcome = replay_local(root, &path, policy, session_id, mock, dry_run);
+    luna_desktop_core::record::remove_replay_guard(root);
     match outcome {
         Ok((report, ok)) => {
             let data = serde_json::json!({
@@ -185,26 +187,6 @@ pub fn replay_command(
             err_code(&err)
         }
     }
-}
-
-/// Run a replay script file through the task loop and return
-/// `(report, ok)`. Shared by `replay` and by `relay replay` (R5),
-/// which runs the same report and adds the recorded video + sync
-/// table around it. The replay guard is held for the run, so a
-/// replay in progress is never recorded itself.
-#[allow(clippy::too_many_arguments)]
-pub fn replay_script_report(
-    root: &Path,
-    path: &Path,
-    policy: InteractionPolicy,
-    session_id: Option<String>,
-    mock: bool,
-    dry_run: bool,
-) -> Result<(serde_json::Value, bool), LunaError> {
-    let _ = luna_desktop_core::record::create_replay_guard(root);
-    let outcome = replay_local(root, path, policy, session_id, mock, dry_run);
-    luna_desktop_core::record::remove_replay_guard(root);
-    outcome
 }
 
 /// Run the script file through the task loop, statelessly.

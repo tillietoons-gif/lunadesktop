@@ -559,11 +559,6 @@ mod tests {
         assert_eq!(redact_text(line), line);
         let line = "[2026-11-29T21:03:11Z] policy allowed command=click app=FixtureApp ref=@sabc:e1 tier=medium";
         assert_eq!(redact_text(line), line);
-        // Relay audit attribution survives: "viewer device=…"
-        // (separate words) is an identifier, not a secret — the
-        // older "viewer:dev" shape was redacted as password-like.
-        let line = "[2026-12-01T05:09:38Z] relay pause command=relay by=viewer device=e2e-manual";
-        assert_eq!(redact_text(line), line);
     }
 
     #[test]
