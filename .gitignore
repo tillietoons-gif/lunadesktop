@@ -1,0 +1,6 @@
+/target
+sdks/typescript/node_modules
+sdks/typescript/dist
+sdks/python/__pycache__
+sdks/python/luna_desktop/__pycache__
+sdks/python/tests/__pycache__

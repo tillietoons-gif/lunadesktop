@@ -1,0 +1,19 @@
+[package]
+name = "luna-desktop-remote"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Luna Desktop remote mode: encrypted WebSocket (WSS) host and client"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+tungstenite = "0.26"
+http = "1"
+httparse = "1"
+rustls = { version = "0.23", features = ["ring", "tls12"] }
+rcgen = "0.14"
+rustls-pemfile = "2"
+luna-desktop-core = { workspace = true }
+luna-desktop-policy = { workspace = true }

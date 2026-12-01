@@ -1,0 +1,3 @@
+160aca203e8806b23bf3baaa3ef98e5b678c409c381837cef163ac36055e46b2  target/release/luna-desktop
+4dc160e40f3a81d54829a34be481101adb8765151eb56d55689e467a5907c170  target/release/luna-desktop-daemon
+15fa9327d80493b2f76d41aa2667ff4af250ed342ac4ce4f66c08fc3c715281a  target/release-ffi/libluna_desktop_ffi.so

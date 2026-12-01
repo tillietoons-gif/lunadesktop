@@ -1,0 +1,14 @@
+[package]
+name = "luna-desktop-daemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Long-lived daemon for Luna Desktop: held input, persistent sessions, subscriptions, task loop, metrics"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+luna-desktop-core = { workspace = true }
+luna-desktop-policy = { workspace = true }
+luna-desktop-relay = { workspace = true }

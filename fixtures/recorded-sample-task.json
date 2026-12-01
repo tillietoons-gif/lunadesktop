@@ -1,0 +1,86 @@
+{
+  "app": "FixtureApp",
+  "name": "sample-task",
+  "started_at_ms": 1795991578044,
+  "steps": [
+    {
+      "app": "FixtureApp",
+      "kind": "snapshot"
+    },
+    {
+      "command": "click",
+      "identity": {
+        "app": "FixtureApp",
+        "description": "Submit the form",
+        "name": "Submit",
+        "role": "button",
+        "window": "FixtureApp — Main"
+      },
+      "kind": "action"
+    },
+    {
+      "command": "type",
+      "identity": {
+        "app": "FixtureApp",
+        "description": "Your name",
+        "name": "Name",
+        "role": "textField",
+        "window": "FixtureApp — Main"
+      },
+      "kind": "action",
+      "value": "Tillie"
+    },
+    {
+      "command": "check",
+      "identity": {
+        "app": "FixtureApp",
+        "description": "Subscribe to updates",
+        "name": "Subscribe",
+        "role": "checkBox",
+        "window": "FixtureApp — Main"
+      },
+      "kind": "action"
+    },
+    {
+      "expect": {
+        "activated": false,
+        "checked": false,
+        "enabled": true,
+        "expanded": false,
+        "focused": false,
+        "value": "Tillie",
+        "visible": true
+      },
+      "identity": {
+        "app": "FixtureApp",
+        "description": "Your name",
+        "name": "Name",
+        "role": "textField",
+        "window": "FixtureApp — Main"
+      },
+      "kind": "verify"
+    },
+    {
+      "expect": {
+        "activated": false,
+        "checked": true,
+        "enabled": true,
+        "expanded": false,
+        "focused": false,
+        "visible": true
+      },
+      "identity": {
+        "app": "FixtureApp",
+        "description": "Subscribe to updates",
+        "name": "Subscribe",
+        "role": "checkBox",
+        "window": "FixtureApp — Main"
+      },
+      "kind": "verify"
+    },
+    {
+      "kind": "wait",
+      "ms": 50
+    }
+  ]
+}

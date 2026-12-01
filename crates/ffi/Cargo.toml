@@ -1,0 +1,16 @@
+[package]
+name = "luna-desktop-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "C ABI for Luna Desktop (libluna_desktop_ffi, ABI major 1)"
+
+[lib]
+name = "luna_desktop_ffi"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde_json = { workspace = true }
+luna-desktop-core = { workspace = true }
+luna-desktop-policy = { workspace = true }

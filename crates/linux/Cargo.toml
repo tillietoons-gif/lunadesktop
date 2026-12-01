@@ -1,0 +1,11 @@
+[package]
+name = "luna-desktop-linux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Linux platform adapter for Luna Desktop (AT-SPI over D-Bus)"
+
+[dependencies]
+serde_json = { workspace = true }
+luna-desktop-core = { workspace = true }

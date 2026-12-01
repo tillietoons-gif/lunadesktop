@@ -1,0 +1,12 @@
+[package]
+name = "luna-desktop-policy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Policy engine for Luna Desktop: risk tiers, TOML policy file, approvals, value-based redaction, audit log"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }

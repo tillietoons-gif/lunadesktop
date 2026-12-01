@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna Relay</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #111; color: #eee; }
+  header { padding: 10px 14px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  #state { font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #444; }
+  #state.live { background: #1d7a1d; }
+  #state.frozen { background: #8a6d00; color: #fff; }
+  #state.paused { background: #8a6d00; color: #fff; }
+  #state.still { background: #1d4e7a; }
+  #state.ended { background: #7a1d1d; }
+  #watch-note { color: #bbb; font-size: 13px; }
+  #controls { padding: 0 14px 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  #controls button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #666; background: #222; color: #eee; cursor: pointer; }
+  #controls button:hover { background: #333; }
+  #controls button.danger { border-color: #a33; }
+  #controls button:disabled { opacity: .45; cursor: default; }
+  #pairing { padding: 0 14px 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #pairing input { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #666; background: #222; color: #eee; }
+  #pairing button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #666; background: #222; color: #eee; cursor: pointer; }
+  #action-line { padding: 0 14px 10px; color: #bbb; font-size: 14px; }
+  #sync-line { padding: 0 14px 10px; color: #9db8d2; font-size: 13px; }
+  #sync-line.stale { color: #e0a53c; }
+  #stage { position: relative; width: 100%; max-width: 1280px; margin: 0 auto; background: #000; aspect-ratio: 16 / 9; }
+  #stage video, #stage img#still { width: 100%; height: 100%; display: block; }
+  #stage img#still { display: none; object-fit: contain; }
+  #highlight {
+    position: absolute; border: 3px solid #4da3ff; border-radius: 4px;
+    pointer-events: none; display: none; box-shadow: 0 0 0 1px rgba(0,0,0,.4);
+  }
+  #highlight.stale { border-color: #e0a53c; border-style: dashed; }
+  #highlight-label {
+    position: absolute; left: 0; top: -22px; font-size: 12px; color: #fff;
+    background: rgba(20,80,160,.85); padding: 2px 6px; border-radius: 4px; white-space: nowrap;
+  }
+  #vision-box {
+    position: absolute; border: 2px dashed #7ee081; border-radius: 4px;
+    pointer-events: none; display: none;
+  }
+  #vision-label {
+    position: absolute; left: 0; top: -22px; font-size: 12px; color: #dff5e1;
+    background: rgba(20,90,30,.85); padding: 2px 6px; border-radius: 4px; white-space: nowrap;
+  }
+  #cursor-dot {
+    position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+    border: 2px solid #ff5c5c; border-radius: 50%;
+    pointer-events: none; display: none;
+  }
+  #cursor-dot::after {
+    content: ""; position: absolute; left: 7px; top: 7px; width: 4px; height: 4px;
+    background: #ff5c5c; border-radius: 50%;
+  }
+  #cursor-label { position: absolute; left: 12px; top: 8px; font-size: 12px; color: #ddd;
+    background: rgba(0,0,0,.55); padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+  #point-marker {
+    position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+    border: 3px solid #ffb020; border-radius: 50%;
+    pointer-events: none; display: none;
+    animation: point-pulse 1.2s ease-out infinite;
+  }
+  @keyframes point-pulse { 0% { opacity: 1; transform: scale(1); } 100% { opacity: .35; transform: scale(1.5); } }
+  #point-label { position: absolute; left: 20px; top: -8px; font-size: 12px; color: #1a1a1a;
+    background: #ffb020; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+  #mask-boxes { position: absolute; inset: 0; pointer-events: none; }
+  .mask-box { position: absolute; background: #000; }
+  #control-bar { padding: 0 14px 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #control-bar button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #666; background: #222; color: #eee; cursor: pointer; }
+  #control-bar button:disabled { opacity: .45; cursor: default; }
+  #control-bar button.armed { border-color: #ffb020; color: #ffb020; }
+  #control-bar input { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #666; background: #222; color: #eee; }
+  #control-status { color: #bbb; font-size: 13px; }
+  #mask-note { padding: 0 14px 10px; color: #e0a53c; font-size: 13px; display: none; }
+  footer { padding: 10px 14px; color: #999; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Luna Relay</h1>
+  <span id="state">CONNECTING…</span>
+  <span id="watch-note">Watch-only by default — you can look, pause, and stop. Pointing needs pairing; clicking or typing needs a separate timed host control grant.</span>
+</header>
+<div id="pairing">
+  <span>Pair with the host's code to watch:</span>
+  <input id="pair-code" placeholder="pairing code" autocomplete="off" maxlength="12">
+  <input id="device-id" placeholder="device name (e.g. tillie-laptop)" autocomplete="off" maxlength="64">
+  <button id="pair-btn" type="button">Pair &amp; watch</button>
+  <span id="pair-note"></span>
+</div>
+<div id="controls">
+  <button id="pause-btn" type="button" disabled>Pause Luna</button>
+  <button id="resume-btn" type="button" disabled>Resume</button>
+  <button id="stop-btn" type="button" class="danger" disabled>Stop relay</button>
+</div>
+<div id="control-bar">
+  <button id="take-btn" type="button" disabled>Take control</button>
+  <button id="handback-btn" type="button" disabled>Hand back to Luna</button>
+  <button id="point-btn" type="button" disabled>Point at the picture</button>
+  <input id="type-text" placeholder="type text (while holding control)" autocomplete="off" maxlength="500">
+  <button id="type-btn" type="button" disabled>Send typing</button>
+  <span id="control-status">No control — watching only. The host grants control separately (relay grant), for a few minutes at a time.</span>
+</div>
+<div id="mask-note"></div>
+<div id="action-line">Connecting to Luna…</div>
+<div id="sync-line">No snapshot yet — Luna has not taken a snapshot in this session.</div>
+<div id="stage">
+  <video id="video" autoplay muted playsinline></video>
+  <img id="still" alt="Sharp still of the desktop">
+  <div id="highlight"><span id="highlight-label"></span></div>
+  <div id="vision-box"><span id="vision-label"></span></div>
+  <div id="cursor-dot"></div>
+  <div id="cursor-label">cursor: unknown</div>
+  <div id="point-marker"><span id="point-label"></span></div>
+  <div id="mask-boxes"></div>
+</div>
+<footer>
+  Live picture of the desktop Luna is driving, with Luna&rsquo;s cursor drawn on it.
+  The blue box is the element from the snapshot Luna is working from; a dashed
+  amber box means that snapshot is stale — the screen has moved on. A dashed
+  green box is a vision element, labelled with its confidence. Pausing freezes
+  Luna mid-task; the picture is then labelled FROZEN, never left looking live.
+  The host can stop this relay at any moment from the machine itself
+  (<code>luna-desktop relay stop</code>), and the link dies on its own after an hour.
+  Co-pilot pointing draws an amber marker on the picture (it never clicks);
+  holding control lets you click the picture and type, while Luna waits —
+  hand back, or the host takes over, and Luna resumes where it stopped.
+  Password fields the accessibility tree identifies are covered with black
+  boxes; where there is no tree (no AT-SPI on this desktop) the viewer says
+  so, and the video shows what the screen shows.
+</footer>
+<script>
+(function () {
+  var stateEl = document.getElementById('state');
+  var actionEl = document.getElementById('action-line');
+  var syncEl = document.getElementById('sync-line');
+  var video = document.getElementById('video');
+  var stillImg = document.getElementById('still');
+  var dot = document.getElementById('cursor-dot');
+  var cursorLabel = document.getElementById('cursor-label');
+  var stage = document.getElementById('stage');
+  var highlight = document.getElementById('highlight');
+  var highlightLabel = document.getElementById('highlight-label');
+  var visionBox = document.getElementById('vision-box');
+  var visionLabel = document.getElementById('vision-label');
+  var pairingEl = document.getElementById('pairing');
+  var pairBtn = document.getElementById('pair-btn');
+  var pairNote = document.getElementById('pair-note');
+  var pauseBtn = document.getElementById('pause-btn');
+  var resumeBtn = document.getElementById('resume-btn');
+  var stopBtn = document.getElementById('stop-btn');
+  var takeBtn = document.getElementById('take-btn');
+  var handbackBtn = document.getElementById('handback-btn');
+  var pointBtn = document.getElementById('point-btn');
+  var typeText = document.getElementById('type-text');
+  var typeBtn = document.getElementById('type-btn');
+  var controlStatus = document.getElementById('control-status');
+  var pointMarker = document.getElementById('point-marker');
+  var pointLabel = document.getElementById('point-label');
+  var maskBoxes = document.getElementById('mask-boxes');
+  var maskNote = document.getElementById('mask-note');
+
+  var lastFrameAt = 0;
+  var frozenTimer = null;
+  var mediaSource = null;
+  var sourceBuffer = null;
+  var queue = [];
+  var appending = false;
+  var videoSize = { w: 1280, h: 720 };
+  var ws = null;
+  var token = null;
+  var paused = false;
+  var stillMode = false;
+  var pendingStill = null; // {bytes, snapshot_id} header awaiting its JPEG
+  var objectUrl = null;
+  var controlHeld = false;
+  var pointMode = false;
+  var pointTimer = null;
+  var deviceId = 'browser';
+
+  function setState(text, cls, action) {
+    stateEl.textContent = text;
+    stateEl.className = cls;
+    if (action !== undefined) actionEl.textContent = action;
+  }
+
+  function setControls(watching) {
+    pauseBtn.disabled = !watching;
+    resumeBtn.disabled = !watching;
+    stopBtn.disabled = !watching;
+    takeBtn.disabled = !watching || controlHeld;
+    handbackBtn.disabled = !watching || !controlHeld;
+    pointBtn.disabled = !watching;
+    typeBtn.disabled = !watching || !controlHeld;
+  }
+
+  function setControl(held, note) {
+    controlHeld = held;
+    if (held) {
+      controlStatus.textContent = 'You hold control — Luna is waiting. Click the picture to click, type below to type. Hand back, or the host takes over, when you are done.';
+    } else {
+      controlStatus.textContent = note || 'No control — watching only. The host grants control separately (relay grant), for a few minutes at a time.';
+    }
+    setControls(true);
+  }
+
+  function placePoint(msg) {
+    if (msg.expired) {
+      pointMarker.style.display = 'none';
+      if (pointTimer) { clearTimeout(pointTimer); pointTimer = null; }
+      return;
+    }
+    var rect = stage.getBoundingClientRect();
+    pointMarker.style.display = 'block';
+    pointMarker.style.left = (msg.x / videoSize.w) * rect.width + 'px';
+    pointMarker.style.top = (msg.y / videoSize.h) * rect.height + 'px';
+    pointLabel.textContent = (msg.device || 'viewer') + ' is pointing here' + (msg.label ? ': ' + msg.label : '');
+    if (pointTimer) clearTimeout(pointTimer);
+    pointTimer = setTimeout(function () { pointMarker.style.display = 'none'; }, 30000);
+  }
+
+  function handleMask(msg) {
+    maskBoxes.innerHTML = '';
+    if (!msg.tree_available) {
+      maskNote.style.display = 'block';
+      maskNote.textContent = 'Password masking unavailable: no accessibility tree on this desktop, so password fields cannot be identified — the video shows what the screen shows.';
+      return;
+    }
+    maskNote.style.display = 'none';
+    (msg.boxes || []).forEach(function (box) {
+      var el = document.createElement('div');
+      el.className = 'mask-box';
+      var rect = stage.getBoundingClientRect();
+      el.style.left = (box.bounds.x / videoSize.w) * rect.width + 'px';
+      el.style.top = (box.bounds.y / videoSize.h) * rect.height + 'px';
+      el.style.width = (box.bounds.width / videoSize.w) * rect.width + 'px';
+      el.style.height = (box.bounds.height / videoSize.h) * rect.height + 'px';
+      maskBoxes.appendChild(el);
+    });
+  }
+
+  function stagePoint(e) {
+    var rect = stage.getBoundingClientRect();
+    return {
+      x: Math.round(((e.clientX - rect.left) / rect.width) * videoSize.w),
+      y: Math.round(((e.clientY - rect.top) / rect.height) * videoSize.h)
+    };
+  }
+
+  function pump() {
+    if (!sourceBuffer || appending || queue.length === 0) return;
+    if (sourceBuffer.updating) return;
+    appending = true;
+    var chunk = queue.shift();
+    try {
+      sourceBuffer.appendBuffer(chunk);
+    } catch (e) {
+      appending = false;
+      return;
+    }
+  }
+
+  function startMediaSource() {
+    var candidates = [
+      'video/mp4; codecs="avc1.64001f"',
+      'video/mp4; codecs="avc1.4d401f"',
+      'video/mp4; codecs="avc1.42E01E"',
+      'video/mp4'
+    ];
+    var mime = null;
+    for (var i = 0; i < candidates.length; i++) {
+      if (window.MediaSource && MediaSource.isTypeSupported(candidates[i])) {
+        mime = candidates[i];
+        break;
+      }
+    }
+    if (!mime) {
+      setState('UNSUPPORTED', 'ended', 'This browser cannot play the Luna Relay stream (fragmented MP4 / H.264). Try a recent Chrome, Edge, Firefox or Safari.');
+      return;
+    }
+    if (mediaSource) { try { mediaSource.endOfStream(); } catch (e) {} }
+    queue = [];
+    appending = false;
+    mediaSource = new MediaSource();
+    video.src = URL.createObjectURL(mediaSource);
+    mediaSource.addEventListener('sourceopen', function () {
+      try {
+        sourceBuffer = mediaSource.addSourceBuffer(mime);
+        sourceBuffer.addEventListener('updateend', function () {
+          appending = false;
+          pump();
+        });
+        sourceBuffer.addEventListener('error', function () {
+          setState('ERROR', 'ended', 'The video decoder reported an error. The relay may have stopped.');
+        });
+      } catch (e) {
+        setState('ERROR', 'ended', 'Could not open the video decoder: ' + e.message);
+      }
+    });
+  }
+
+  function noteFrame() {
+    lastFrameAt = Date.now();
+    stillMode = false;
+    stillImg.style.display = 'none';
+    video.style.display = 'block';
+    if (paused) {
+      setState('PAUSED', 'paused', 'Paused — Luna is frozen mid-task. The picture is not live. Resume to continue.');
+    } else if (stateEl.textContent !== 'LIVE') {
+      setState('LIVE', 'live', 'Watching live. Luna is working on this desktop — the red circle is Luna\u2019s cursor.');
+    }
+  }
+
+  frozenTimer = setInterval(function () {
+    if (!lastFrameAt) return;
+    if (Date.now() - lastFrameAt > 2000 && stateEl.textContent === 'LIVE') {
+      setState('FROZEN', 'frozen', 'Frozen — no new picture for over 2 seconds. The relay or the desktop may have stalled; the host can restart it.');
+    }
+  }, 500);
+
+  video.addEventListener('loadedmetadata', function () {
+    if (video.videoWidth && video.videoHeight) {
+      videoSize = { w: video.videoWidth, h: video.videoHeight };
+    }
+  });
+
+  function placeBox(el, labelEl, bounds, label) {
+    var rect = stage.getBoundingClientRect();
+    el.style.display = 'block';
+    el.style.left = (bounds.x / videoSize.w) * rect.width + 'px';
+    el.style.top = (bounds.y / videoSize.h) * rect.height + 'px';
+    el.style.width = (bounds.width / videoSize.w) * rect.width + 'px';
+    el.style.height = (bounds.height / videoSize.h) * rect.height + 'px';
+    labelEl.textContent = label;
+  }
+
+  function handleSync(msg) {
+    if (msg.paused !== undefined) {
+      paused = !!msg.paused;
+      if (paused) {
+        setState('PAUSED', 'paused', 'Paused — Luna is frozen mid-task. The picture is not live. Resume to continue.');
+      } else if (lastFrameAt) {
+        setState('LIVE', 'live', 'Watching live. Luna is working on this desktop — the red circle is Luna\u2019s cursor.');
+      }
+    }
+    if (!msg.snapshot_id) {
+      syncEl.textContent = 'No snapshot yet — Luna has not taken a snapshot in this session, so there is nothing to highlight.';
+      syncEl.className = '';
+      highlight.style.display = 'none';
+      visionBox.style.display = 'none';
+      return;
+    }
+    var staleNote = msg.stale
+      ? ' — STALE: a newer snapshot exists, the screen has moved on, so this highlight may no longer match.'
+      : '';
+    syncEl.textContent = 'Snapshot ' + msg.snapshot_id + ' (' + (msg.source || 'tree') + ')' +
+      (msg.ref ? ' — Luna is working on ' + msg.ref + (msg.name ? ' "' + msg.name + '"' : '') : '') +
+      staleNote;
+    syncEl.className = msg.stale ? 'stale' : '';
+    if (msg.bounds && msg.bounds.width > 0 && msg.bounds.height > 0) {
+      highlight.className = msg.stale ? 'stale' : '';
+      placeBox(highlight, highlightLabel, msg.bounds,
+        (msg.ref || '') + (msg.name ? ' ' + msg.name : '') + (msg.stale ? ' (stale)' : ''));
+    } else {
+      highlight.style.display = 'none';
+    }
+    if (msg.vision && msg.vision.bounds && msg.vision.bounds.width > 0) {
+      placeBox(visionBox, visionLabel, msg.vision.bounds,
+        'vision: ' + (msg.vision.text || '') + ' — confidence ' +
+        Math.round((msg.vision.confidence || 0) * 100) + '% (' + (msg.vision.source || 'vision') + ')');
+    } else {
+      visionBox.style.display = 'none';
+    }
+  }
+
+  function handleStillHeader(msg) {
+    pendingStill = msg;
+  }
+
+  function handleStillJpeg(data) {
+    if (!pendingStill) return;
+    pendingStill = null;
+    stillMode = true;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(new Blob([data], { type: 'image/jpeg' }));
+    stillImg.src = objectUrl;
+    stillImg.style.display = 'block';
+    video.style.display = 'none';
+    lastFrameAt = Date.now();
+    setState('STILL', 'still', 'Slow link — showing a sharp still, refreshed on every Luna action instead of a lagging video.');
+  }
+
+  function placeCursor(x, y) {
+    var rect = stage.getBoundingClientRect();
+    var px = (x / videoSize.w) * rect.width;
+    var py = (y / videoSize.h) * rect.height;
+    dot.style.display = 'block';
+    dot.style.left = px + 'px';
+    dot.style.top = py + 'px';
+    cursorLabel.textContent = 'cursor: ' + x + ', ' + y;
+  }
+
+  function watch() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ command: 'relay.watch', token: token }));
+  }
+
+  function connect() {
+    var params = new URLSearchParams(location.search);
+    token = params.get('token');
+    if (token) pairingEl.style.display = 'none';
+    var wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+    ws = new WebSocket(wsUrl);
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = function () {
+      setState('CONNECTING…', '', 'Connected. Asking Luna for the live picture…');
+      if (token) {
+        watch();
+      } else {
+        setState('CONNECTING…', '', 'Connected. Pair with the host\u2019s code above to watch.');
+      }
+    };
+    ws.onmessage = function (event) {
+      if (typeof event.data === 'string') {
+        var msg = null;
+        try { msg = JSON.parse(event.data); } catch (e) { return; }
+        if (msg && msg.type === 'relay.cursor') {
+          placeCursor(msg.x, msg.y);
+        } else if (msg && msg.type === 'relay.sync') {
+          handleSync(msg);
+        } else if (msg && msg.type === 'relay.restart') {
+          setState('CONNECTING…', '', 'Link slowed — Luna lowered the picture quality. Rebuilding the player…');
+          startMediaSource();
+        } else if (msg && msg.type === 'relay.still') {
+          handleStillHeader(msg);
+        } else if (msg && msg.type === 'relay.point') {
+          placePoint(msg);
+        } else if (msg && msg.type === 'relay.mask') {
+          handleMask(msg);
+        } else if (msg && msg.type === 'relay.control-taken') {
+          setControl(true, '');
+          actionEl.textContent = 'Control taken by ' + (msg.device || 'a viewer') + ' — Luna is waiting.';
+        } else if (msg && msg.type === 'relay.control-handed-back') {
+          setControl(false, 'Control handed back to Luna — Luna resumes where it stopped.');
+          actionEl.textContent = 'Control handed back to Luna.';
+        } else if (msg && msg.type === 'relay.paused') {
+          paused = true;
+          setState('PAUSED', 'paused', 'Paused — Luna is frozen mid-task. The picture is not live. Resume to continue.');
+        } else if (msg && msg.type === 'relay.resumed') {
+          paused = false;
+          if (lastFrameAt) setState('LIVE', 'live', 'Watching live. Luna is working on this desktop — the red circle is Luna\u2019s cursor.');
+        } else if (msg && msg.type === 'relay.ended') {
+          setState('ENDED', 'ended', 'The relay ended. The host stopped it, or the capture stopped.');
+          setControls(false);
+          try { ws.close(); } catch (e) {}
+        } else if (msg && msg.ok && msg.data && msg.data.paired) {
+          token = msg.data.token;
+          pairingEl.style.display = 'none';
+          pairNote.textContent = '';
+          watch();
+        } else if (msg && msg.ok && msg.data && msg.data.watching) {
+          startMediaSource();
+          setControls(true);
+          paused = !!msg.data.paused;
+          setState('CONNECTING…', '', 'Watching. Waiting for the first picture…');
+        } else if (msg && msg.ok && msg.data && msg.data.control) {
+          setControl(true, '');
+        } else if (msg && msg.ok && msg.data && msg.data.handed_back) {
+          setControl(false, 'Control handed back to Luna — Luna resumes where it stopped.');
+        } else if (msg && msg.ok && msg.data && msg.data.pointed) {
+          pairNote.textContent = '';
+        } else if (msg && msg.ok === false) {
+          var reason = (msg.error && msg.error.message) || 'refused';
+          pairNote.textContent = 'Refused: ' + reason;
+          setState('ENDED', 'ended', 'Refused: ' + reason);
+        }
+        return;
+      }
+      // Binary: a still JPEG (after a relay.still header) or one
+      // fragmented-MP4 chunk.
+      if (pendingStill) {
+        handleStillJpeg(event.data);
+        return;
+      }
+      noteFrame();
+      queue.push(event.data);
+      pump();
+    };
+    ws.onclose = function () {
+      if (stateEl.textContent !== 'ENDED') {
+        setState('ENDED', 'ended', 'Connection closed. The relay may have stopped — ask the host, or reload to try again.');
+      }
+      setControls(false);
+    };
+    ws.onerror = function () {
+      setState('ERROR', 'ended', 'Could not reach Luna at ' + wsUrl + '. The relay may not be running, or this browser does not trust Luna\u2019s certificate yet.');
+    };
+  }
+
+  pairBtn.addEventListener('click', function () {
+    var code = document.getElementById('pair-code').value.trim();
+    var device = document.getElementById('device-id').value.trim() || 'browser';
+    deviceId = device;
+    if (!code) { pairNote.textContent = 'Enter the pairing code the host gave you.'; return; }
+    if (!ws || ws.readyState !== WebSocket.OPEN) { pairNote.textContent = 'Not connected yet — wait a moment and try again.'; return; }
+    pairNote.textContent = 'Pairing…';
+    ws.send(JSON.stringify({ command: 'relay.pair', code: code, device_id: device }));
+  });
+  takeBtn.addEventListener('click', function () {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ command: 'relay.control-take', token: token }));
+  });
+  handbackBtn.addEventListener('click', function () {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ command: 'relay.control-handback', token: token }));
+  });
+  pointBtn.addEventListener('click', function () {
+    pointMode = !pointMode;
+    pointBtn.classList.toggle('armed', pointMode);
+    pointBtn.textContent = pointMode ? 'Pointing — click the picture' : 'Point at the picture';
+  });
+  typeBtn.addEventListener('click', function () {
+    var text = typeText.value;
+    if (!text) return;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ command: 'relay.control', token: token, action: 'type-text', text: text }));
+      typeText.value = '';
+    }
+  });
+  stage.addEventListener('click', function (e) {
+    if (!ws || ws.readyState !== WebSocket.OPEN || !token) return;
+    var at = stagePoint(e);
+    if (controlHeld) {
+      ws.send(JSON.stringify({ command: 'relay.control', token: token, action: 'mouse-click', x: at.x, y: at.y }));
+    } else if (pointMode) {
+      ws.send(JSON.stringify({ command: 'relay.point', token: token, x: at.x, y: at.y }));
+    }
+  });
+  pauseBtn.addEventListener('click', function () {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ command: 'relay.pause' }));
+  });
+  resumeBtn.addEventListener('click', function () {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ command: 'relay.resume' }));
+  });
+  stopBtn.addEventListener('click', function () {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ command: 'relay.stop' }));
+  });
+
+  connect();
+})();
+</script>
+</body>
+</html>

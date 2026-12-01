@@ -1,0 +1,66 @@
+[workspace]
+resolver = "2"
+members = [".", "crates/core", "crates/linux", "crates/macos", "crates/windows", "crates/ffi", "crates/daemon", "crates/policy", "crates/vision", "crates/remote", "crates/relay"]
+default-members = ["."]
+
+[workspace.package]
+version = "1.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.7"
+luna-desktop-core = { path = "crates/core", version = "1.1.0" }
+luna-desktop-policy = { path = "crates/policy", version = "1.1.0" }
+luna-desktop-daemon = { path = "crates/daemon", version = "1.1.0" }
+luna-desktop-linux = { path = "crates/linux", version = "1.1.0" }
+luna-desktop-macos = { path = "crates/macos", version = "1.1.0" }
+luna-desktop-windows = { path = "crates/windows", version = "1.1.0" }
+luna-desktop-vision = { path = "crates/vision", version = "1.1.0" }
+luna-desktop-remote = { path = "crates/remote", version = "1.1.0" }
+luna-desktop-relay = { path = "crates/relay", version = "1.1.0" }
+
+[package]
+name = "luna-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Luna Desktop — computer use for AI agents (CLI)"
+
+[[bin]]
+name = "luna-desktop"
+path = "src/main.rs"
+
+[[bin]]
+name = "luna-desktop-daemon"
+path = "src/bin/luna-desktop-daemon.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+luna-desktop-core = { workspace = true }
+luna-desktop-policy = { workspace = true }
+luna-desktop-daemon = { workspace = true }
+luna-desktop-linux = { workspace = true }
+luna-desktop-macos = { workspace = true }
+luna-desktop-windows = { workspace = true }
+luna-desktop-remote = { workspace = true }
+luna-desktop-relay = { workspace = true }
+
+[dev-dependencies]
+tungstenite = "0.26"
+rustls = { version = "0.23", features = ["ring", "tls12"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
+
+[profile.release-ffi]
+inherits = "release"
+panic = "unwind"
